@@ -59,3 +59,9 @@ variable "search_location" {
   type        = string
   default     = "eastus"
 }
+
+variable "cosmos_reader_principal_ids" {
+  description = "Entra object IDs (e.g. your user) granted Cosmos DB Built-in Data Reader, needed for Data Explorer because key auth is disabled"
+  type        = list(string)
+  default     = []
+}

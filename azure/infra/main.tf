@@ -411,3 +411,14 @@ resource "azurerm_consumption_budget_resource_group" "budget" {
   }
   lifecycle { ignore_changes = [time_period] }
 }
+
+# Read-only data-plane access for humans (Azure portal Data Explorer). Key auth is
+# disabled, so Owner/Contributor alone cannot read items.
+resource "azurerm_cosmosdb_sql_role_assignment" "readers" {
+  for_each            = toset(var.cosmos_reader_principal_ids)
+  resource_group_name = azurerm_resource_group.rg.name
+  account_name        = azurerm_cosmosdb_account.cosmos.name
+  role_definition_id  = "${azurerm_cosmosdb_account.cosmos.id}/sqlRoleDefinitions/00000000-0000-0000-0000-000000000001"
+  principal_id        = each.value
+  scope               = azurerm_cosmosdb_account.cosmos.id
+}

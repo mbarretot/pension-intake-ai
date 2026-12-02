@@ -1,7 +1,8 @@
 """End-to-end smoke test over HTTP: submit -> AI processing -> analyst decision -> closure.
 
 Local:  python scripts/e2e.py
-Cloud:  API_BASE=https://<func>.azurewebsites.net/api API_KEY=<function key> python scripts/e2e.py
+Cloud (via APIM):     API_BASE=<apim_api_base> APIM_KEY=<subscription key> python scripts/e2e.py
+Cloud (direct func):  API_BASE=https://<func>.azurewebsites.net/api API_KEY=<function key> python scripts/e2e.py
 """
 
 import base64
@@ -13,12 +14,14 @@ import urllib.request
 
 BASE = os.getenv("API_BASE", "http://localhost:7071/api").rstrip("/")
 KEY = os.getenv("API_KEY", "")
+APIM_KEY = os.getenv("APIM_KEY", "")
 
 
 def call(method, path, body=None):
     url = f"{BASE}/{path}" + (f"{'&' if '?' in path else '?'}code={KEY}" if KEY else "")
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(url, data=data, method=method, headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(url, data=data, method=method, headers={"Content-Type": "application/json",
+                                          **({"Ocp-Apim-Subscription-Key": APIM_KEY} if APIM_KEY else {})})
     with urllib.request.urlopen(req, timeout=60) as resp:
         return json.loads(resp.read() or "null")
 

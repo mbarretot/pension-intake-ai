@@ -47,3 +47,9 @@ variable "alert_email" {
   description = "Email that receives budget alerts."
   type        = string
 }
+
+variable "apim_jwt_audience" {
+  description = "Optional. Entra ID app (client) ID whose tokens APIM must validate (validate-jwt). Empty = subscription key only."
+  type        = string
+  default     = ""
+}

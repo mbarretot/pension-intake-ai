@@ -16,5 +16,10 @@ echo "🌐 Deploying analyst portal to Static Web App..."
 npx -y @azure/static-web-apps-cli deploy ./portal \
   --deployment-token "$(terraform -chdir=infra output -raw swa_deployment_token)" --env production
 
-echo "🔑 Function key for the e2e test / portal:"
-az functionapp keys list -g "$RG" -n "$FN" --query functionKeys.default -o tsv
+echo "🔐 Storing the function key in APIM (named value func-key)..."
+FKEY=$(az functionapp keys list -g "$RG" -n "$FN" --query functionKeys.default -o tsv)
+az apim nv update -g "$RG" -n "$(terraform -chdir=infra output -raw apim_name)" --named-value-id func-key --value "$FKEY" -o none
+
+echo "✅ Use these for the e2e test / portal (calls go through APIM):"
+echo "API_BASE=$(terraform -chdir=infra output -raw apim_api_base)"
+echo "APIM_KEY=$(terraform -chdir=infra output -raw apim_subscription_key)"

@@ -11,7 +11,8 @@ Lab implementation of the logical architecture in [`docs/proyecto1/P1_Arquitectu
 | 4 | `fn-tramites-api` stores the document and registers the request | `POST /api/tramites` → Blob `documentos/raw/<id>/…` + Cosmos DB `RECIBIDO` |
 | 5 | BlobCreated → Event Grid → queue | Event Grid system topic → Storage Queue `ingesta` |
 | 6–9 | `fn-procesamiento-ia`: OCR, GPT, embeddings, Content Safety, AI Search | Document Intelligence `prebuilt-read` → Azure OpenAI (JSON classification + summary) → Content Safety (input and output) → embeddings → AI Search (hybrid text + vector) → Cosmos `EN_REVISION` |
-| 10 | Analyst portal + `fn-revision` | Static Web App (Entra ID built-in auth) → `GET /api/revision/*`, `POST /api/revision/{id}/decision` |
+| 3 | API Management validates and throttles | APIM **Consumption**: subscription key, `rate-limit` 20/min, optional `validate-jwt`, forwards with the function key |
+| 10 | Analyst portal + `fn-revision` | Static Web App (Entra ID built-in auth) → APIM → `GET /revision/*`, `POST /revision/{id}/decision` |
 | 11 | Decision → `fn-cierre-tramite` → Communication Services | Storage Queue `decisiones` → ACS Email → Cosmos `CERRADO` |
 | 12 | Register in core (on-prem) | `CORE_URL` HTTP call (logged when unset) |
 
@@ -50,11 +51,23 @@ az login
 cp infra/terraform.tfvars.example infra/terraform.tfvars   # subscription_id, alert_email
 terraform -chdir=infra init
 terraform -chdir=infra apply
-./scripts/deploy.sh                                       # code + portal, prints the function key
-API_BASE=$(terraform -chdir=infra output -raw api_base) API_KEY=<key> .venv/bin/python scripts/e2e.py
+./scripts/deploy.sh                                       # code + portal + function key into APIM
+API_BASE=$(terraform -chdir=infra output -raw apim_api_base) \
+APIM_KEY=$(terraform -chdir=infra output -raw apim_subscription_key) .venv/bin/python scripts/e2e.py
 ```
 
-Then open `portal_url`, sign in with Entra ID, and paste the API base and the function key.
+Then open `portal_url`, sign in with Entra ID, and paste the APIM base URL and subscription key.
+
+### 🚪 How APIM fits
+
+```
+client --(Ocp-Apim-Subscription-Key)--> APIM --(x-functions-key, named value)--> Function App
+```
+
+- The client never sees the function key: it lives in the APIM named value `func-key` (set by `deploy.sh`).
+- Policy (`infra/apim.tf`): CORS for the portal, `rate-limit` 20 calls/min, optional `validate-jwt` against Entra ID (`apim_jwt_audience`), strips any `code` query parameter, routes to the backend.
+- Inspect it in the portal: APIM → APIs → *Tramites API* → **Test** tab, or *Analytics* for calls and latency.
+- Consumption tier takes a few minutes to create and has a cold start on the first call.
 
 ### 💸 Cost choices
 
@@ -65,6 +78,7 @@ Then open `portal_url`, sign in with Entra ID, and paste the API base and the fu
 | AI Search | Free | 50 MB, vector + hybrid search |
 | Document Intelligence / Content Safety | F0 | Free tier (only one F0 per kind per subscription) |
 | Azure OpenAI | S0, 10K TPM | Pay per token; low TPM caps spend |
+| API Management | Consumption | No fixed cost, first 1M calls/month free |
 | Static Web App | Free | Includes Entra ID built-in auth |
 | Storage Queues | Standard LRS | Replace Service Bus (no fixed cost) |
 | Log Analytics | 0.1 GB/day cap | Hard cap on ingestion |
@@ -74,7 +88,7 @@ Set `enable_openai = false` to run the whole flow with AI mocks (zero AI cost).
 
 ### 🚫 Omitted on purpose (cost)
 
-Front Door + WAF, Application Gateway, API Management, Azure Firewall, ExpressRoute, Private Endpoints/DNS, Bastion, Entra External ID. The function key stands in for APIM/JWT validation on the applicant API.
+Front Door + WAF, Application Gateway, Azure Firewall, ExpressRoute, Private Endpoints/DNS, Bastion, Entra External ID.
 
 ## 🧹 3. Destroy everything
 

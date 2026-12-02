@@ -7,3 +7,11 @@ output "swa_deployment_token" {
   value     = azurerm_static_web_app.portal.api_key
   sensitive = true
 }
+
+output "apim_name" { value = azurerm_api_management.apim.name }
+output "apim_api_base" { value = "${azurerm_api_management.apim.gateway_url}/${azurerm_api_management_api.tramites.path}" }
+
+output "apim_subscription_key" {
+  value     = azurerm_api_management_subscription.lab.primary_key
+  sensitive = true
+}

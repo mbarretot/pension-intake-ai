@@ -25,7 +25,7 @@
 <header>
   <h1>🗂️ Revisión de trámites <small id="who"></small></h1>
   <input id="base" size="38" placeholder="API base (…/api)">
-  <input id="key" size="20" placeholder="function key / token" type="password">
+  <input id="key" size="20" placeholder="APIM key / function key / token" type="password">
   <button onclick="save()">Guardar</button>
   <input id="q" placeholder="Búsqueda semántica…" onkeydown="if(event.key==='Enter')buscar()">
 </header>
@@ -43,6 +43,7 @@ async function api(path, opts = {}) {
   const url = new URL(cfg.base + "/" + path);
   const headers = { "Content-Type": "application/json" };
   if (cfg.key && cfg.key.split(".").length === 3) headers.Authorization = "Bearer " + cfg.key; // JWT (Cognito)
+  else if (cfg.key && cfg.base.includes("azure-api.net")) headers["Ocp-Apim-Subscription-Key"] = cfg.key; // APIM
   else if (cfg.key) url.searchParams.set("code", cfg.key);                                   // Azure function key
   const r = await fetch(url, { ...opts, headers });
   if (!r.ok) throw new Error(r.status + " " + await r.text());

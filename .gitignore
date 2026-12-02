@@ -13,3 +13,4 @@ infra/.build/
 **/infra/.build/
 local.settings.json
 .DS_Store
+.atl/

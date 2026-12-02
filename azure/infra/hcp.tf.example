@@ -1,0 +1,10 @@
+# Runs ../infra in HCP Terraform (remote plan/apply, visible step by step in the UI).
+# Create the workspace first with ../hcp-bootstrap. Delete this file to run fully local.
+terraform {
+  cloud {
+    organization = "my-hcp-org"
+    workspaces {
+      name = "tramites-ia-azure"
+    }
+  }
+}

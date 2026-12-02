@@ -70,13 +70,14 @@ def revision_buscar(req: func.HttpRequest) -> func.HttpResponse:
 
 
 @app.function_name("fn-revision-detalle")
-@app.route(route="revision/{id}", methods=["GET"])
+# length(12) constraint: stops {id} from shadowing revision/pendientes and revision/buscar in the Functions host
+@app.route(route="revision/{id:length(12)}", methods=["GET"])
 def revision_detalle(req: func.HttpRequest) -> func.HttpResponse:
     return _handle(lambda: _json(service().obtener(req.route_params["id"]).to_dict()))
 
 
 @app.function_name("fn-revision-decision")
-@app.route(route="revision/{id}/decision", methods=["POST"])
+@app.route(route="revision/{id:length(12)}/decision", methods=["POST"])
 def revision_decision(req: func.HttpRequest) -> func.HttpResponse:
     def run():
         body = req.get_json()

@@ -53,3 +53,9 @@ variable "apim_jwt_audience" {
   type        = string
   default     = ""
 }
+
+variable "search_location" {
+  description = "Region for AI Search (Free tier capacity varies by region; override when the main region is full)"
+  type        = string
+  default     = "eastus"
+}

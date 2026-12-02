@@ -145,7 +145,7 @@ resource "azurerm_cosmosdb_sql_container" "indice" {
 # ---------------- AI Search (Free tier: 50 MB, vector + hybrid) ----------------
 resource "azurerm_search_service" "search" {
   name                         = "srch-${local.name}"
-  location                     = azurerm_resource_group.rg.location
+  location                     = var.search_location
   resource_group_name          = azurerm_resource_group.rg.name
   sku                          = "free"
   local_authentication_enabled = true

@@ -32,7 +32,7 @@ def wait_for(tid, estado, timeout=120):
         t = call("GET", f"revision/{tid}")
         if t["estado"] == estado:
             return t
-        time.sleep(2)
+        time.sleep(6 if APIM_KEY else 2)  # APIM rate-limit is 20 calls/min
     sys.exit(f"timeout waiting for {tid} -> {estado} (last: {t['estado']})")
 
 

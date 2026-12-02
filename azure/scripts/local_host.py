@@ -41,7 +41,7 @@ for fn in function_app.app.get_functions():
     trigger = fn.get_bindings()[0]
     user_fn = fn.get_user_function()
     if trigger.type == "httpTrigger":
-        pattern = re.sub(r"\{(\w+)\}", r"(?P<\1>[^/]+)", trigger.route)
+        pattern = re.sub(r"\{(\w+)(?::[^}]*)?\}", r"(?P<\1>[^/]+)", trigger.route)  # ignores constraints like :length(12)
         methods = [str(m.value if hasattr(m, "value") else m).upper() for m in (trigger.methods or ["GET", "POST"])]
         HTTP_ROUTES.append((re.compile(f"^/api/{pattern}$"), methods, user_fn))
     elif trigger.type == "queueTrigger":

@@ -14,5 +14,5 @@ provider "azurerm" {
     cognitive_account { purge_soft_delete_on_destroy = true }
   }
   resource_providers_to_register = ["Microsoft.Communication"]
-  subscription_id = var.subscription_id
+  subscription_id                = var.subscription_id
 }

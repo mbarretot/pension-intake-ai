@@ -1,0 +1,4 @@
+subscription_id = "00000000-0000-0000-0000-000000000000"
+alert_email     = "you@example.com"
+# enable_openai = false   # run the whole flow with AI mocks (no AI cost)
+# enable_email  = false

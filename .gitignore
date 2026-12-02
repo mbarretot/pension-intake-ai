@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+!local.tfvars
+.terraform.lock.hcl.bak
+infra/.build/
+**/infra/.build/
+local.settings.json
+.DS_Store

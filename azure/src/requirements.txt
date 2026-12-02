@@ -1,0 +1,10 @@
+azure-functions
+azure-identity
+azure-storage-blob
+azure-storage-queue
+azure-cosmos
+azure-ai-documentintelligence
+azure-ai-contentsafety
+azure-search-documents
+azure-communication-email
+openai

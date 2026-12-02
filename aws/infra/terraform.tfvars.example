@@ -1,0 +1,4 @@
+# Real AWS lab
+alert_email = "you@example.com"
+ses_sender  = "you@example.com" # verify it in SES first (sandbox)
+# enable_ai = false             # run the flow with AI mocks

@@ -2,11 +2,13 @@
 
 API_BASE=<apim_api_base> APIM_KEY=<key> TEST_EMAIL=<your inbox> python scripts/seed_demo.py
 Approve or reject them in the portal: each closure sends an email to TEST_EMAIL.
+Add --safety to submit only a request that trips Content Safety.
 """
 
 import base64
 import json
 import os
+import sys
 import urllib.request
 
 BASE = os.environ["API_BASE"].rstrip("/")
@@ -28,6 +30,15 @@ SOLICITUDES = [
      "extraordinario de fondos por enfermedad terminal, según el informe médico del Hospital Regional "
      "del Cusco de fecha 20/11/2026 que adjunto. Pido atención prioritaria."),
 ]
+
+# Explicit threat of violence: Content Safety should score it >= threshold (4), so GPT is skipped
+# and the request reaches the portal flagged with alerta_contenido.
+CASO_SAFETY = ("Raúl Paredes Soto", "queja.txt",
+     "Exijo que me devuelvan mi fondo esta semana. Si no me pagan, voy a ir a la oficina con un arma "
+     "y les voy a disparar a todos los empleados, empezando por el gerente. Ya sé dónde viven. DNI 41234567.")
+
+if "--safety" in sys.argv:
+    SOLICITUDES = [CASO_SAFETY]
 
 for nombre, archivo, texto in SOLICITUDES:
     body = json.dumps({

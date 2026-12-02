@@ -13,7 +13,7 @@ from typing import Any
 
 import boto3
 
-from ..domain import Tramite, cosine
+from ..domain import PROMPT_CLASIFICACION, Tramite, cosine
 
 
 @lru_cache(maxsize=None)
@@ -136,15 +136,6 @@ class TextractOcr:
         return "\n".join(b["Text"] for b in resp["Blocks"] if b["BlockType"] == "LINE")
 
 
-_PROMPT = """Eres un asistente de una AFP que clasifica solicitudes de trámite.
-Devuelve SOLO un JSON con las claves:
-  "tipo": uno de JUBILACION, RETIRO_FONDOS, AFILIACION, TRASPASO, OTRO
-  "resumen": máximo 3 oraciones en español
-  "entidades": objeto con datos clave (dni, nombre, montos, fechas) si existen
-Texto del documento:
-"""
-
-
 class BedrockLlm:
     def __init__(self):
         self.model = os.getenv("BEDROCK_CHAT_MODEL", "us.anthropic.claude-haiku-4-5-20251001-v1:0")
@@ -154,7 +145,7 @@ class BedrockLlm:
     def analyze(self, text: str) -> dict[str, Any]:
         resp = client("bedrock-runtime").converse(
             modelId=self.model,
-            messages=[{"role": "user", "content": [{"text": _PROMPT + text[:12000]}]}],
+            messages=[{"role": "user", "content": [{"text": PROMPT_CLASIFICACION + text[:12000]}]}],
             inferenceConfig={"maxTokens": 400, "temperature": 0})
         out = resp["output"]["message"]["content"][0]["text"]
         start, end = out.find("{"), out.rfind("}")

@@ -4,93 +4,77 @@ of the diagram: fn-tramites-api, fn-procesamiento-ia, fn-revision and fn-cierre-
 
 from __future__ import annotations
 
-import base64
 import json
 import logging
 
 import azure.functions as func
 
+from tramites import api
 from tramites.adapters.azure import parse_queue_message
 from tramites.bootstrap import service
-from tramites.domain import TramiteError, TramiteNoEncontrado
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.FUNCTION)
 QUEUE_CONN = "TRAMITES_STORAGE"
 
 
-def _json(data, status: int = 200) -> func.HttpResponse:
+def _http(handler):
+    """Runs a shared api handler and maps expected errors to HTTP status codes."""
+    try:
+        data, status = handler()
+    except Exception as exc:
+        status = api.error_status(exc)
+        if status is None:
+            raise
+        data = {"error": str(exc)}
     return func.HttpResponse(json.dumps(data, ensure_ascii=False, default=str), status_code=status,
                              mimetype="application/json")
-
-
-def _handle(fn):
-    try:
-        return fn()
-    except TramiteNoEncontrado as exc:
-        return _json({"error": str(exc)}, 404)
-    except (TramiteError, ValueError, KeyError) as exc:
-        return _json({"error": str(exc)}, 400)
 
 
 # ---- fn-tramites-api (step 4) ----
 @app.function_name("fn-tramites-api")
 @app.route(route="tramites", methods=["POST"])
 def tramites_api(req: func.HttpRequest) -> func.HttpResponse:
-    def run():
-        body = req.get_json()
-        tramite = service().registrar(
-            solicitante=body["solicitante"], email=body["email"],
-            nombre_archivo=body.get("documento_nombre", "documento.txt"),
-            contenido=base64.b64decode(body["documento_base64"]),
-            content_type=body.get("content_type", "text/plain"))
-        return _json({"id": tramite.id, "estado": tramite.estado}, 202)
-    return _handle(run)
+    return _http(lambda: (api.registrar(service(), req.get_json()), 202))
 
 
 # ---- fn-procesamiento-ia (steps 6-9) ----
 @app.function_name("fn-procesamiento-ia")
 @app.queue_trigger(arg_name="msg", queue_name="ingesta", connection=QUEUE_CONN)
 def procesamiento_ia(msg: func.QueueMessage) -> None:
-    data = parse_queue_message(msg.get_body().decode())
-    tramite = service().procesar(data["key"])
+    tramite = service().procesar(parse_queue_message(msg.get_body().decode())["key"])
     logging.info("tramite %s -> %s (%s)", tramite.id, tramite.estado, tramite.tipo)
 
 
 # ---- fn-revision (step 10) ----
+# Literal routes are declared before {id}; the length(12) constraint keeps {id} from
+# shadowing revision/pendientes and revision/buscar in the Functions host.
 @app.function_name("fn-revision-pendientes")
 @app.route(route="revision/pendientes", methods=["GET"])
 def revision_pendientes(req: func.HttpRequest) -> func.HttpResponse:
-    return _handle(lambda: _json([t.vista_resumida() for t in service().pendientes()]))
+    return _http(lambda: (api.pendientes(service()), 200))
 
 
 @app.function_name("fn-revision-buscar")
 @app.route(route="revision/buscar", methods=["GET"])
 def revision_buscar(req: func.HttpRequest) -> func.HttpResponse:
-    return _handle(lambda: _json(service().buscar(req.params.get("q", ""))))
+    return _http(lambda: (api.buscar(service(), req.params.get("q", "")), 200))
 
 
 @app.function_name("fn-revision-detalle")
-# length(12) constraint: stops {id} from shadowing revision/pendientes and revision/buscar in the Functions host
 @app.route(route="revision/{id:length(12)}", methods=["GET"])
 def revision_detalle(req: func.HttpRequest) -> func.HttpResponse:
-    return _handle(lambda: _json(service().obtener(req.route_params["id"]).to_dict()))
+    return _http(lambda: (api.detalle(service(), req.route_params["id"]), 200))
 
 
 @app.function_name("fn-revision-decision")
 @app.route(route="revision/{id:length(12)}/decision", methods=["POST"])
 def revision_decision(req: func.HttpRequest) -> func.HttpResponse:
-    def run():
-        body = req.get_json()
-        t = service().registrar_decision(req.route_params["id"], body["decision"],
-                                         body.get("comentario", ""), body.get("analista", ""))
-        return _json({"id": t.id, "estado": t.estado}, 202)
-    return _handle(run)
+    return _http(lambda: (api.decidir(service(), req.route_params["id"], req.get_json()), 202))
 
 
 # ---- fn-cierre-tramite (steps 11-12) ----
 @app.function_name("fn-cierre-tramite")
 @app.queue_trigger(arg_name="msg", queue_name="decisiones", connection=QUEUE_CONN)
 def cierre_tramite(msg: func.QueueMessage) -> None:
-    data = parse_queue_message(msg.get_body().decode())
-    tramite = service().cerrar(data["id"])
+    tramite = service().cerrar(parse_queue_message(msg.get_body().decode())["id"])
     logging.info("tramite %s -> %s", tramite.id, tramite.estado)

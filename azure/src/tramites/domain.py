@@ -35,6 +35,28 @@ class Estado(StrEnum):
 
 DECISIONES = {Estado.APROBADO, Estado.RECHAZADO}
 
+# Classification contract shared by every LLM adapter (Azure OpenAI, Bedrock, mock).
+TIPOS = ("JUBILACION", "RETIRO_FONDOS", "AFILIACION", "TRASPASO", "OTRO")
+TIPO_REVISION_MANUAL = "REVISION_MANUAL"  # set by the domain, never by the model
+PROMPT_CLASIFICACION = f"""Eres un asistente de una AFP que clasifica solicitudes de trámite.
+Devuelve SOLO un JSON con las claves:
+  "tipo": uno de {", ".join(TIPOS)}
+  "resumen": máximo 3 oraciones en español
+  "entidades": objeto con datos clave (dni, nombre, montos, fechas) si existen
+Texto del documento:
+"""
+
+
+def normalizar_analisis(raw: Any) -> dict[str, Any]:
+    """Coerces any model answer into the contract: known tipo, string resumen, dict entidades."""
+    raw = raw if isinstance(raw, dict) else {}
+    tipo = str(raw.get("tipo") or "").upper()
+    resumen = raw.get("resumen")
+    entidades = raw.get("entidades")
+    return {"tipo": tipo if tipo in TIPOS else "OTRO",
+            "resumen": resumen if isinstance(resumen, str) else "",
+            "entidades": entidades if isinstance(entidades, dict) else {}}
+
 
 class TramiteError(Exception):
     """Business rule violation (maps to HTTP 4xx)."""
@@ -153,18 +175,19 @@ class TramitesService:
         texto = self.d.ocr.extract_text(contenido, tramite.content_type)
 
         alerta = self.d.safety.is_harmful(texto)
-        analisis = self.d.llm.analyze(texto) if not alerta else {
-            "tipo": "REVISION_MANUAL", "resumen": "Contenido bloqueado por el filtro de seguridad.",
-            "entidades": {},
-        }
-        if not alerta and self.d.safety.is_harmful(analisis.get("resumen", "")):
-            alerta = True
-            analisis["resumen"] = "Resumen bloqueado por el filtro de seguridad."
+        if alerta:  # harmful input never reaches the model
+            analisis = {"tipo": TIPO_REVISION_MANUAL, "entidades": {},
+                        "resumen": "Contenido bloqueado por el filtro de seguridad."}
+        else:
+            analisis = normalizar_analisis(self.d.llm.analyze(texto))
+            if self.d.safety.is_harmful(analisis["resumen"]):
+                alerta = True
+                analisis["resumen"] = "Resumen bloqueado por el filtro de seguridad."
 
         tramite.texto_extraido = texto[:20000]
-        tramite.tipo = analisis.get("tipo", "OTRO")
-        tramite.resumen = analisis.get("resumen", "")
-        tramite.entidades = analisis.get("entidades", {})
+        tramite.tipo = analisis["tipo"]
+        tramite.resumen = analisis["resumen"]
+        tramite.entidades = analisis["entidades"]
         tramite.alerta_contenido = alerta
 
         # Flagged content is handled internally only: no embedding call, no semantic-search entry.

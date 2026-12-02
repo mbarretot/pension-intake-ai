@@ -1,6 +1,7 @@
 """Submits three realistic requests and leaves them pending for review in the analyst portal.
 
-API_BASE=<apim_api_base> APIM_KEY=<key> TEST_EMAIL=<your inbox> python scripts/seed_demo.py
+TEST_EMAIL=<your inbox> API_BASE=... [APIM_KEY|API_KEY|API_TOKEN]=... python scripts/seed_demo.py
+(same credentials as scripts/e2e.py; identical in both clouds)
 Approve or reject them in the portal: each closure sends an email to TEST_EMAIL.
 Add --safety to submit only a request that trips Content Safety.
 """
@@ -12,8 +13,10 @@ import sys
 import urllib.request
 
 BASE = os.environ["API_BASE"].rstrip("/")
-APIM_KEY = os.environ["APIM_KEY"]
 EMAIL = os.environ["TEST_EMAIL"]
+AUTH = ({"Ocp-Apim-Subscription-Key": os.environ["APIM_KEY"]} if os.getenv("APIM_KEY") else {}) | \
+       ({"x-functions-key": os.environ["API_KEY"]} if os.getenv("API_KEY") else {}) | \
+       ({"Authorization": f"Bearer {os.environ['API_TOKEN']}"} if os.getenv("API_TOKEN") else {})
 
 SOLICITUDES = [
     ("Carlos Mendoza Ríos", "jubilacion.txt",
@@ -46,6 +49,6 @@ for nombre, archivo, texto in SOLICITUDES:
         "documento_base64": base64.b64encode(texto.encode()).decode(),
     }).encode()
     req = urllib.request.Request(f"{BASE}/tramites", data=body, method="POST", headers={
-        "Content-Type": "application/json", "Ocp-Apim-Subscription-Key": APIM_KEY})
+        "Content-Type": "application/json", **AUTH})
     with urllib.request.urlopen(req, timeout=60) as resp:
         print(nombre, "->", json.loads(resp.read())["id"])

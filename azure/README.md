@@ -39,24 +39,32 @@ python3 -m venv .venv && .venv/bin/pip install -r src/requirements.txt pytest
 .venv/bin/python -m pytest                    # unit tests
 .venv/bin/python scripts/setup_local.py       # containers, queues, Cosmos DB
 .venv/bin/python scripts/local_host.py        # local Functions host + portal on :7071
-.venv/bin/python scripts/e2e.py               # in another terminal
+API_BASE=http://localhost:7071/api .venv/bin/python scripts/e2e.py   # in another terminal
 ```
 
 Open http://localhost:7071 for the analyst portal. If you have Azure Functions Core Tools, `cp src/local.settings.example.json src/local.settings.json && cd src && func start` works too.
 
 ## ☁️ 2. Deploy to Azure (lab)
 
+State and runs live in a self-hosted [Terrakube](../platform/terrakube/) (OpenTofu 1.13, `infra/backend.tf`), so every plan and apply is tracked step by step in its UI.
+
 ```bash
 az login
-cp infra/terraform.tfvars.example infra/terraform.tfvars   # subscription_id, alert_email
-terraform -chdir=infra init
-terraform -chdir=infra apply
-./scripts/deploy.sh                                       # code + portal + function key into APIM
-API_BASE=$(terraform -chdir=infra output -raw apim_api_base) \
-APIM_KEY=$(terraform -chdir=infra output -raw apim_subscription_key) .venv/bin/python scripts/e2e.py
+cp infra/terraform.tfvars.example infra/terraform.tfvars   # subscription_id, alert_email, cosmos_reader_principal_ids
+tofu login terrakube-api.localhost                          # once
+tofu -chdir=infra init
+tofu -chdir=infra apply                                     # runs remotely in Terrakube
+./scripts/deploy.sh                                         # code + portal + function key into APIM
+STATE=$(tofu -chdir=infra state pull)
+API_BASE=$(jq -r .outputs.apim_api_base.value <<<"$STATE") \
+APIM_KEY=$(jq -r .outputs.apim_subscription_key.value <<<"$STATE") .venv/bin/python scripts/e2e.py
+TEST_EMAIL=<your inbox> API_BASE=... APIM_KEY=... .venv/bin/python scripts/seed_demo.py [--safety]
 ```
 
 Then open `portal_url`, sign in with Entra ID, and paste the APIM base URL and subscription key.
+
+> Terrakube does not serve the state-version-outputs API, so read outputs with `tofu state pull | jq` instead of `tofu output`.
+> On Apple Silicon without Rosetta, `deploy.sh` publishes the portal from an amd64 container.
 
 ### 🚪 How APIM fits
 
@@ -93,9 +101,9 @@ Front Door + WAF, Application Gateway, Azure Firewall, ExpressRoute, Private End
 ## 🧹 3. Destroy everything
 
 ```bash
-terraform -chdir=infra destroy
+tofu -chdir=infra destroy
 # fallback if anything is left behind:
-az group delete -n "$(terraform -chdir=infra output -raw resource_group)" --yes
+az group delete -n "$(tofu -chdir=infra state pull | jq -r .outputs.resource_group.value)" --yes
 ```
 
 Key Vault and Cognitive Services accounts are purged on destroy, so names can be reused right away.

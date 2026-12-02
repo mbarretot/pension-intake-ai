@@ -12,7 +12,7 @@ import os
 from functools import lru_cache
 from typing import Any
 
-from ..domain import Tramite, cosine
+from ..domain import PROMPT_CLASIFICACION, Tramite, cosine
 
 
 @lru_cache(maxsize=1)
@@ -136,15 +136,6 @@ class DocumentIntelligenceOcr:
         return poller.result().content or ""
 
 
-_PROMPT = """Eres un asistente de una AFP que clasifica solicitudes de trámite.
-Devuelve SOLO un JSON con las claves:
-  "tipo": uno de JUBILACION, RETIRO_FONDOS, AFILIACION, TRASPASO, OTRO
-  "resumen": máximo 3 oraciones en español
-  "entidades": objeto con datos clave (dni, nombre, montos, fechas) si existen
-Texto del documento:
-"""
-
-
 class AzureOpenAILlm:
     def __init__(self):
         from openai import AzureOpenAI
@@ -158,14 +149,14 @@ class AzureOpenAILlm:
             kwargs["azure_ad_token_provider"] = get_bearer_token_provider(
                 credential(), "https://cognitiveservices.azure.com/.default")
         self.client = AzureOpenAI(**kwargs)
-        self.chat_deployment = os.getenv("AOAI_CHAT_DEPLOYMENT", "gpt-4o-mini")
+        self.chat_deployment = os.getenv("AOAI_CHAT_DEPLOYMENT", "gpt-4.1-mini")
         self.embed_deployment = os.getenv("AOAI_EMBED_DEPLOYMENT", "text-embedding-3-small")
 
     def analyze(self, text: str) -> dict[str, Any]:
         resp = self.client.chat.completions.create(
             model=self.chat_deployment, temperature=0, max_tokens=400,
             response_format={"type": "json_object"},
-            messages=[{"role": "user", "content": _PROMPT + text[:12000]}])
+            messages=[{"role": "user", "content": PROMPT_CLASIFICACION + text[:12000]}])
         return json.loads(resp.choices[0].message.content or "{}")
 
     def embed(self, text: str) -> list[float]:

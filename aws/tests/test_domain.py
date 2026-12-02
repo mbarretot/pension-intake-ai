@@ -93,3 +93,26 @@ def test_buscar_ranks_similar_documents_first(ctx):
     jub = svc.procesar(_registrar(svc).documento_key)
     svc.procesar(_registrar(svc, "Quiero el traspaso a otra AFP").documento_key)
     assert svc.buscar("jubilación anticipada")[0]["id"] == jub.id
+
+
+class _LlmFuera:
+    """LLM that answers outside the contract (unknown tipo, wrong types)."""
+    dims = 64
+
+    def analyze(self, text):
+        return {"tipo": "reclamo", "resumen": None, "entidades": ["no", "dict"]}
+
+    def embed(self, text):
+        return [1.0] * self.dims
+
+
+def test_procesar_normalizes_llm_output_to_contract(ctx):
+    svc, d = ctx
+    d.llm = _LlmFuera()
+    t = svc.procesar(_registrar(svc).documento_key)
+    assert t.tipo == "OTRO" and t.resumen == "" and t.entidades == {}
+
+
+def test_prompt_lists_every_valid_tipo():
+    from tramites.domain import PROMPT_CLASIFICACION, TIPOS
+    assert all(tipo in PROMPT_CLASIFICACION for tipo in TIPOS)

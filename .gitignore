@@ -14,3 +14,6 @@ infra/.build/
 local.settings.json
 .DS_Store
 .atl/
+
+# Retired HCP Terraform bootstrap (kept locally: its state owns the Entra app reused by Terrakube)
+01-tramites-ia-azure/hcp-bootstrap/

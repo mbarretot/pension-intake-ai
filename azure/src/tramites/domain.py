@@ -167,11 +167,13 @@ class TramitesService:
         tramite.entidades = analisis.get("entidades", {})
         tramite.alerta_contenido = alerta
 
-        vector = self.d.llm.embed(f"{tramite.tipo}\n{tramite.resumen}\n{texto[:6000]}")
-        self.d.index.upsert(tramite.id, {
-            "tipo": tramite.tipo, "resumen": tramite.resumen,
-            "solicitante": tramite.solicitante, "texto": texto[:6000],
-        }, vector)
+        # Flagged content is handled internally only: no embedding call, no semantic-search entry.
+        if not alerta:
+            vector = self.d.llm.embed(f"{tramite.tipo}\n{tramite.resumen}\n{texto[:6000]}")
+            self.d.index.upsert(tramite.id, {
+                "tipo": tramite.tipo, "resumen": tramite.resumen,
+                "solicitante": tramite.solicitante, "texto": texto[:6000],
+            }, vector)
         self.d.docs.put(f"procesado/{tid}/resultado.json",
                         _json_bytes(tramite.vista_resumida()), "application/json")
         tramite.transicionar(Estado.EN_REVISION, "procesado por IA")

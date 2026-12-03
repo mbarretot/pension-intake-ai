@@ -17,3 +17,6 @@ local.settings.json
 
 .terraform-floci/
 *_override.tf
+
+# Local diagram sources (draw.io, PNG exports) - not published
+docs/source/

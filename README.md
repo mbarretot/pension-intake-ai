@@ -1,145 +1,122 @@
-# 🤖 Trámites IA · AI-assisted request processing on Azure and AWS
+# 🏦 Pension Intake AI
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![OpenTofu](https://img.shields.io/badge/OpenTofu-1.13-FFDA18?logo=opentofu&logoColor=black)
-![Azure](https://img.shields.io/badge/Azure-Functions%20·%20OpenAI%20·%20AI%20Search-0078D4?logo=microsoftazure&logoColor=white)
-![AWS](https://img.shields.io/badge/AWS-Lambda%20·%20Bedrock%20·%20Textract-FF9900?logo=amazonwebservices&logoColor=white)
+![Azure](https://img.shields.io/badge/built%20on-Azure-0078D4?logo=microsoftazure&logoColor=white)
+![AWS](https://img.shields.io/badge/built%20on-AWS-FF9900?logo=amazonwebservices&logoColor=white)
 ![Architecture](https://img.shields.io/badge/architecture-hexagonal-6E40C9)
 
-A pension fund receives citizen requests (retirement, fund withdrawals, transfers…) as documents. The system extracts the text, classifies and summarizes it with an LLM, screens it for harmful content, makes it searchable by meaning, and routes it to a human analyst whose decision closes the request and notifies the applicant.
+**Intelligent request intake for pension funds.** Citizens send their requests (retirement, fund withdrawals, transfers…) as documents. Pension Intake AI reads them, classifies and summarizes them with an LLM, screens them for harmful content, makes them searchable by meaning, and hands each one to a human analyst whose decision closes the case and notifies the applicant.
 
-One domain, **two clouds**: the same Python core runs on Azure and AWS, tested locally against cloud emulators and deployed with free or pay-per-use SKUs and a documented teardown.
+The same solution is built **twice, end to end**: once on **Azure** and once on **AWS**. Each implementation stands on its own, with its own infrastructure as code, deploy guide and teardown. Pick the cloud you want to explore.
 
-| Azure | AWS |
-|-------|-----|
-| ![Azure logical architecture](docs/P1_Arquitectura_Logica_Azure.gif) | ![AWS logical architecture](docs/P1_Arquitectura_Logica_AWS.gif) |
+## ✨ What it does
 
-## 📊 Azure vs AWS at a glance
+- 📄 **Receives** requests and documents through a secured API and keeps a full audit trail.
+- 🔍 **Reads** scanned documents with OCR.
+- 🛡️ **Screens** the content before and after the LLM, so harmful input never reaches the model.
+- 🧠 **Classifies and summarizes** each request against a closed list of request types.
+- 🔎 **Indexes** it for semantic search, so analysts find similar cases by meaning.
+- 🧑‍💼 **Routes** it to an analyst portal; a human always makes the final decision.
+- ✉️ **Closes** the case, notifies the applicant and registers the result in the core system.
 
-| | Azure | AWS |
-|---|---|---|
-| Implementation | [`azure/`](azure/) | [`aws/`](aws/) |
-| Status | ✅ Deployed and validated end to end on a real subscription (via APIM) | ✅ End to end on Floci · ☁️ cloud deploy next |
-| Region | East US 2 | us-east-1 |
-| Entry point | API Management → Functions Flex Consumption | API Gateway HTTP API → Lambda (arm64) |
-| AI | Document Intelligence · Azure OpenAI · Content Safety · AI Search | Textract · Bedrock (Claude, Titan) · Guardrails · S3 Vectors |
-| IaC | OpenTofu + Terrakube (`tramites-ia-azure`) | OpenTofu + Terrakube (`tramites-ia-aws`) |
-| Teardown | [`azure/README.md`](azure/README.md) | [`aws/README.md`](aws/README.md) |
+## ☁️ Choose your cloud
 
-## ☁️ Service mapping
+### <img src="https://img.shields.io/badge/-Azure-0078D4?logo=microsoftazure&logoColor=white" height="22"> Azure implementation
 
-| Capability | Azure | AWS |
-|------------|-------|-----|
-| API gateway | API Management (Consumption) | API Gateway HTTP API (+ Cognito JWT) |
-| Compute | Functions Flex Consumption | Lambda (arm64) |
-| Documents | Blob Storage | S3 |
-| Events / queues | Event Grid → Storage Queues | EventBridge → SQS, SNS |
-| Database | Cosmos DB serverless | DynamoDB |
-| OCR | Document Intelligence | Textract |
-| LLM + embeddings | Azure OpenAI (`gpt-4.1-mini`, `text-embedding-3-small`) | Bedrock (Claude Haiku, Titan Embed v2) |
-| Content safety | Azure AI Content Safety | Bedrock Guardrails |
-| Semantic search | AI Search (hybrid, `es.microsoft` analyzer) | S3 Vectors / DynamoDB |
-| Notifications | Communication Services Email | SES |
-| Analyst portal | Static Web Apps + Entra ID | Static HTML + Cognito |
-| Cost guardrail | Budget (USD 10) | AWS Budgets |
+![Azure logical architecture](docs/P1_Arquitectura_Logica_Azure.gif)
 
-## 🗺️ Architecture diagrams
+**Stack:** API Management · Functions Flex Consumption · Blob Storage · Event Grid + Storage Queues · Cosmos DB serverless · Document Intelligence · Azure OpenAI (`gpt-4.1-mini`, `text-embedding-3-small`) · AI Content Safety · AI Search · Communication Services Email · Static Web Apps + Entra ID
 
-Animated GIFs for reading the flow, PNGs for print and slides, and editable `.drawio` sources.
+**Status:** ✅ Deployed and validated end to end on a real subscription.
 
-### Logical
+➡️ **[Start with Azure](azure/)** · diagrams: logical [PNG](docs/P1_Arquitectura_Logica_Azure.png) · [drawio](docs/P1_Arquitectura_Logica_Azure.drawio), physical [PNG](docs/P1_Arquitectura_Fisica_Azure.png) · [drawio](docs/P1_Arquitectura_Fisica_Azure.drawio)
 
-| Azure | AWS |
-|-------|-----|
-| [GIF](docs/P1_Arquitectura_Logica_Azure.gif) · [PNG](docs/P1_Arquitectura_Logica_Azure.png) · [drawio](docs/P1_Arquitectura_Logica_Azure.drawio) | [GIF](docs/P1_Arquitectura_Logica_AWS.gif) · [PNG](docs/P1_Arquitectura_Logica_AWS.png) · [drawio](docs/P1_Arquitectura_Logica_AWS.drawio) |
+<details>
+<summary>🗺️ Azure physical architecture (network, subscriptions, private endpoints)</summary>
 
-### Physical (network, accounts and subscriptions)
+![Azure physical architecture](docs/P1_Arquitectura_Fisica_Azure.gif)
 
-| Azure | AWS |
-|-------|-----|
-| ![Azure physical architecture](docs/P1_Arquitectura_Fisica_Azure.gif) | ![AWS physical architecture](docs/P1_Arquitectura_Fisica_AWS.gif) |
-| [GIF](docs/P1_Arquitectura_Fisica_Azure.gif) · [PNG](docs/P1_Arquitectura_Fisica_Azure.png) · [drawio](docs/P1_Arquitectura_Fisica_Azure.drawio) | [GIF](docs/P1_Arquitectura_Fisica_AWS.gif) · [PNG](docs/P1_Arquitectura_Fisica_AWS.png) · [drawio](docs/P1_Arquitectura_Fisica_AWS.drawio) |
+</details>
 
-## 🔄 Request lifecycle
+### <img src="https://img.shields.io/badge/-AWS-FF9900?logo=amazonwebservices&logoColor=white" height="22"> AWS implementation
+
+![AWS logical architecture](docs/P1_Arquitectura_Logica_AWS.gif)
+
+**Stack:** API Gateway HTTP API + Cognito · Lambda (arm64) · S3 · EventBridge + SQS · SNS · DynamoDB · Textract · Bedrock (Claude Haiku, Titan Embeddings v2) · Bedrock Guardrails · S3 Vectors · SES
+
+**Status:** ✅ Runs end to end on local emulators · ☁️ cloud deploy next.
+
+➡️ **[Start with AWS](aws/)** · diagrams: logical [PNG](docs/P1_Arquitectura_Logica_AWS.png) · [drawio](docs/P1_Arquitectura_Logica_AWS.drawio), physical [PNG](docs/P1_Arquitectura_Fisica_AWS.png) · [drawio](docs/P1_Arquitectura_Fisica_AWS.drawio)
+
+<details>
+<summary>🗺️ AWS physical architecture (network, accounts, VPC endpoints)</summary>
+
+![AWS physical architecture](docs/P1_Arquitectura_Fisica_AWS.gif)
+
+</details>
+
+## 🔄 How a request flows
 
 ```mermaid
 flowchart LR
-    A[📄 Applicant] -->|POST /tramites| G[🚪 API gateway<br/>APIM · HTTP API]
-    G --> F1[fn-tramites-api]
-    F1 -->|document| S[(🗄️ Blob · S3)]
-    F1 -->|RECIBIDO| DB[(📇 Cosmos DB · DynamoDB)]
-    S -->|object created| Q1[[📨 ingesta queue]]
-    Q1 --> F2[fn-procesamiento-ia]
+    A[📄 Applicant] -->|submit request| G[🚪 API gateway]
+    G --> F1[Intake API]
+    F1 -->|document| S[(🗄️ Document storage)]
+    F1 -->|RECIBIDO| DB[(📇 Case database)]
+    S -->|new document event| Q1[[📨 Intake queue]]
+    Q1 --> F2[AI processing]
     F2 --> OCR[🔍 OCR]
-    OCR --> CS{🛡️ Content<br/>Safety}
+    OCR --> CS{🛡️ Content<br/>safety}
     CS -->|ok| LLM[🧠 LLM<br/>classify + summarize]
-    CS -->|flagged| MAN[REVISION_MANUAL<br/>not indexed]
+    CS -->|flagged| MAN[Manual review<br/>not indexed]
     LLM --> IDX[(🔎 Semantic index)]
     F2 -->|EN_REVISION| DB
-    P[🧑‍💼 Analyst portal] -->|GET /revision/* · decision| G
-    G --> F3[fn-revision]
-    F3 -->|APROBADO / RECHAZADO| Q2[[📨 decisiones queue]]
-    Q2 --> F4[fn-cierre-tramite]
+    P[🧑‍💼 Analyst portal] -->|review + decision| G
+    G --> F3[Review API]
+    F3 -->|APROBADO / RECHAZADO| Q2[[📨 Decisions]]
+    Q2 --> F4[Case closing]
     F4 -->|✉️ email| A
     F4 -->|CERRADO| DB
 ```
 
-States: `RECIBIDO → EN_REVISION → APROBADO | RECHAZADO → CERRADO`, with every transition recorded in the request's `historial`.
+Case states: `RECIBIDO → EN_REVISION → APROBADO | RECHAZADO → CERRADO`, with every transition recorded in the case history.
 
-## 🧱 One domain, two clouds
+## 🛡️ Responsible AI
 
-The code follows a **hexagonal architecture**. Business rules never import a cloud SDK:
+- Harmful input **never reaches the LLM**: content safety screens the OCR text first, and the generated summary afterwards.
+- Flagged requests go to a human for manual review and are **kept out of embeddings and semantic search**.
+- The model answers against a closed contract (fixed list of request types); anything outside it becomes `OTRO`.
+- A human analyst always makes the final decision.
+
+## 🧱 How it is built
+
+Both implementations share one **hexagonal** Python core, so the business rules are written once and each cloud only plugs in its adapters:
 
 ```
 src/tramites/
-  domain.py      # use cases, state machine, classification contract (shared)
-  ports.py       # interfaces: repository, queues, OCR, LLM, safety, index, notifier (shared)
-  api.py         # HTTP contract used by both entry points (shared)
+  domain.py           # use cases, state machine, classification contract
+  ports.py            # interfaces: repository, queues, OCR, LLM, safety, index, notifier
+  api.py              # HTTP contract
   adapters/
-    azure.py | aws.py   # the only cloud-specific code
-    mock.py, memory.py  # local stand-ins and test doubles (shared)
+    azure.py | aws.py # the only cloud-specific code
+    mock.py, memory.py
 src/function_app.py | src/handlers.py   # thin entry points per platform
 ```
 
-[`scripts/check_parity.sh`](scripts/check_parity.sh) fails if any shared file drifts between the Azure and AWS versions.
+[`scripts/check_parity.sh`](scripts/check_parity.sh) keeps the shared core identical in both folders.
 
-## 🛡️ Responsible AI choices
-
-- Harmful input **never reaches the LLM**: Content Safety screens the OCR text first, and the generated summary afterwards.
-- Flagged requests go to a human as `REVISION_MANUAL` and are **kept out of embeddings and semantic search**.
-- The model answers against a closed contract (fixed list of types). The domain normalizes anything outside it to `OTRO`.
-- A human analyst always makes the final decision.
-
----
-
-## 🧭 Conventions
-
-- 🐍 **Code**: Python 3.12, hexagonal architecture. Only adapters, entry points, bootstrap and infra differ per cloud.
-- 🧱 **IaC**: OpenTofu (Terraform compatible) under `azure/infra/` and `aws/infra/`.
-- 🛰️ **Tracked runs**: State and runs for both clouds live in a self-hosted [Terrakube](https://github.com/mbarretot/architecture-projects/tree/main/platform/terrakube), so every plan and apply can be inspected step by step.
-- 🧪 **Tests**: `pytest` for the domain and API contract, an HTTP end-to-end script (`scripts/e2e.py`) and demo data (`scripts/seed_demo.py`), identical in both clouds.
-- 💸 **Cost first**: free tiers or serverless pay-per-use, a monthly budget alert, and a documented teardown.
-- 🔐 **No secrets in git**: credentials live in the cloud (Managed Identity, Key Vault) or in Terrakube sensitive variables.
-
-## 🐳 Local development
-
-The project runs first against Floci cloud emulators on OrbStack:
-
-| Container | Port | Use |
-|-----------|------|-----|
-| `floci-aws` | 4566 | AWS APIs (S3, SQS, SNS, DynamoDB, Lambda, API Gateway…) |
-| `floci-azure` | 4577 | Azure APIs (Blob, Queue, Cosmos DB, Key Vault…) |
-| `floci-ui` | 4500 | Web console for both |
-
-AI services, Event Grid delivery and email are replaced by local stand-ins (`AI_MODE=mock`), so the full flow runs offline at zero cost.
+- 🧱 **IaC**: OpenTofu, with state and runs in a self-hosted [Terrakube](https://github.com/mbarretot/architecture-projects/tree/main/platform/terrakube) so every plan and apply can be inspected.
+- 🐳 **Local first**: each cloud runs end to end on Floci emulators with AI stand-ins (`AI_MODE=mock`) before any real deploy.
+- 🧪 **Tests**: `pytest` for the domain and API contract, an HTTP end-to-end script and demo data.
+- 💸 **Cost first**: serverless pay-per-use SKUs, a monthly budget alert and a documented teardown.
+- 🔐 **No secrets in git**: credentials live in the cloud (Managed Identity, Key Vault, IAM) or in Terrakube sensitive variables.
 
 ## 🚀 Quick start
 
 ```bash
-git clone https://github.com/mbarretot/tramites-ia.git
-cd tramites-ia
-./scripts/check_parity.sh
-cd azure      # or aws
+git clone https://github.com/mbarretot/pension-intake-ai.git
+cd pension-intake-ai/azure      # or: cd pension-intake-ai/aws
 python3 -m venv .venv && .venv/bin/pip install pytest
 .venv/bin/python -m pytest
 ```
@@ -149,10 +126,10 @@ Then follow [`azure/README.md`](azure/README.md) or [`aws/README.md`](aws/README
 ## 📁 Repository layout
 
 ```
-azure/     Azure implementation (src, infra, portal, scripts, tests)
-aws/       AWS implementation (same layout)
+azure/     Azure implementation: src, infra, portal, scripts, tests
+aws/       AWS implementation: same layout
 docs/      Architecture diagrams (.gif, .png, .drawio)
-scripts/   Cross-cloud checks
+scripts/   Shared-core parity check
 ```
 
 Part of [architecture-projects](https://github.com/mbarretot/architecture-projects), a portfolio of reference architectures built on Azure and AWS.

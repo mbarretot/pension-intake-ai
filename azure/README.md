@@ -1,4 +1,4 @@
-# 🤖 01 · AI-assisted request processing — Azure
+# 🏦 Pension Intake AI — Azure implementation
 
 Lab implementation of the reference architecture ([logical](../docs/P1_Arquitectura_Logica_Azure.png) · [physical](../docs/P1_Arquitectura_Fisica_Azure.png) · editable [`.drawio`](../docs/)).
 

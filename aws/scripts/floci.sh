@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs tofu against the local Floci emulator with a local backend, so the Floci
-# state (infra/local.tfstate) never mixes with the Terrakube workspace.
+# state (infra/local.tfstate) never mixes with the cloud state.
 # Usage: scripts/floci.sh apply | destroy | output -raw api_id | ...
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,7 +16,7 @@ terraform {
 HCL
 trap 'rm -f "$override"' EXIT
 
-export TF_DATA_DIR=.terraform-floci   # relative to infra/, separate from the Terrakube init
+export TF_DATA_DIR=.terraform-floci   # relative to infra/, separate from the cloud init
 tofu -chdir=infra init -input=false >/dev/null
 case "${1:-}" in
   plan | apply | destroy) cmd=$1; shift; tofu -chdir=infra "$cmd" -var-file=local.tfvars "$@" ;;

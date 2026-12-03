@@ -28,7 +28,7 @@ The same solution is built **twice, end to end**: once on **Azure** and once on 
 
 **Stack:** API Management · Functions Flex Consumption · Blob Storage · Event Grid + Storage Queues · Cosmos DB serverless · Document Intelligence · Azure OpenAI (`gpt-4.1-mini`, `text-embedding-3-small`) · AI Content Safety · AI Search · Communication Services Email · Static Web Apps + Entra ID
 
-**Status:** ✅ Deployed and validated end to end on a real subscription.
+**Status:** ✅ Deployed end to end on Azure.
 
 ➡️ **[Start with Azure](azure/)** · diagrams: logical [PNG](docs/P1_Arquitectura_Logica_Azure.png) · [drawio](docs/P1_Arquitectura_Logica_Azure.drawio), physical [PNG](docs/P1_Arquitectura_Fisica_Azure.png) · [drawio](docs/P1_Arquitectura_Fisica_Azure.drawio)
 
@@ -45,7 +45,7 @@ The same solution is built **twice, end to end**: once on **Azure** and once on 
 
 **Stack:** API Gateway HTTP API + Cognito · Lambda (arm64) · S3 · EventBridge + SQS · SNS · DynamoDB · Textract · Bedrock (Claude Haiku, Titan Embeddings v2) · Bedrock Guardrails · S3 Vectors · SES
 
-**Status:** ✅ Runs end to end on local emulators · ☁️ cloud deploy next.
+**Status:** ✅ Deployed end to end on AWS.
 
 ➡️ **[Start with AWS](aws/)** · diagrams: logical [PNG](docs/P1_Arquitectura_Logica_AWS.png) · [drawio](docs/P1_Arquitectura_Logica_AWS.drawio), physical [PNG](docs/P1_Arquitectura_Fisica_AWS.png) · [drawio](docs/P1_Arquitectura_Fisica_AWS.drawio)
 
@@ -106,11 +106,11 @@ src/function_app.py | src/handlers.py   # thin entry points per platform
 
 [`scripts/check_parity.sh`](scripts/check_parity.sh) keeps the shared core identical in both folders.
 
-- 🧱 **IaC**: OpenTofu, with state and runs in a self-hosted [Terrakube](https://github.com/mbarretot/architecture-projects/tree/main/platform/terrakube) so every plan and apply can be inspected.
+- 🧱 **IaC**: OpenTofu under `azure/infra/` and `aws/infra/`, with one-command deploy and teardown.
 - 🐳 **Local first**: each cloud runs end to end on Floci emulators with AI stand-ins (`AI_MODE=mock`) before any real deploy.
 - 🧪 **Tests**: `pytest` for the domain and API contract, an HTTP end-to-end script and demo data.
 - 💸 **Cost first**: serverless pay-per-use SKUs, a monthly budget alert and a documented teardown.
-- 🔐 **No secrets in git**: credentials live in the cloud (Managed Identity, Key Vault, IAM) or in Terrakube sensitive variables.
+- 🔐 **No secrets in git**: credentials live in the cloud (Managed Identity, Key Vault, IAM) or in your local, gitignored variable files.
 
 ## 🚀 Quick start
 

@@ -29,7 +29,7 @@ ID=$(scripts/floci.sh output -raw api_id)
 API_BASE="http://localhost:4566/restapis/$ID/\$default/_user_request_" .venv/bin/python scripts/e2e.py
 ```
 
-Clean up with `scripts/floci.sh destroy`. The wrapper swaps the Terrakube backend for a local one (`infra/local.tfstate`, separate `TF_DATA_DIR`), so Floci state never touches the remote workspace.
+Clean up with `scripts/floci.sh destroy`. The wrapper forces a local backend (`infra/local.tfstate`, separate `TF_DATA_DIR`), so Floci state never mixes with the cloud state.
 
 ## ☁️ 2. Deploy to AWS (lab)
 
@@ -38,9 +38,8 @@ Prerequisites: enable model access for Claude Haiku and Titan Embeddings v2 in B
 ```bash
 cp infra/terraform.tfvars.example infra/terraform.tfvars   # alert_email, ses_sender
 python3 scripts/build_lambda.py                            # infra/.build/src.zip (uploaded with infra/)
-tofu login terrakube-api.localhost                         # once
 tofu -chdir=infra init
-tofu -chdir=infra apply                                    # runs remotely in Terrakube (workspace tramites-ia-aws)
+tofu -chdir=infra apply                                    # local state by default; add your own infra/backend.tf (gitignored) for a remote one
 # create an analyst user and get a token
 POOL=$(tofu -chdir=infra state pull | jq -r .outputs.user_pool_id.value); CLIENT=$(tofu -chdir=infra state pull | jq -r .outputs.user_pool_client_id.value)
 aws cognito-idp admin-create-user --user-pool-id $POOL --username you@example.com --message-action SUPPRESS
@@ -74,7 +73,7 @@ CloudFront + WAF + Shield, VPC + endpoints, Network Firewall, Transit Gateway, D
 
 ```bash
 python3 scripts/build_lambda.py                            # the config needs the zip even to destroy
-tofu -chdir=infra destroy                                  # remote in Terrakube, workspace tramites-ia-aws
+tofu -chdir=infra destroy
 ```
 
 Buckets use `force_destroy`, so the destroy also removes documents, vectors and the Cognito pool with its users.
@@ -90,4 +89,4 @@ aws iam delete-user --user-name $U && aws iam delete-policy --policy-arn $P
 aws sesv2 delete-email-identity --email-identity <ses_sender>
 ```
 
-Finally delete `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` from the Terrakube workspace (the deployer policy is in `infra/bootstrap/deployer-policy.json`).
+The deployer policy lives in `infra/bootstrap/deployer-policy.json`.

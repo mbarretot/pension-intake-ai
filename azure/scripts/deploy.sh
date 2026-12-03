@@ -4,8 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 TF=${TF:-tofu}   # OpenTofu by default; TF=terraform also works
 
-# Read outputs from the state itself: Terrakube's remote backend does not serve
-# the state-version-outputs API that `tofu output` uses.
+# Read outputs from the state itself, which works with any backend
+# (some remote backends do not serve the outputs API used by `tofu output`).
 STATE=$($TF -chdir=infra state pull)
 out() { jq -r --arg k "$1" '.outputs[$k].value' <<<"$STATE"; }
 

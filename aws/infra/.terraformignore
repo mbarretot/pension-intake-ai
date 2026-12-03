@@ -1,4 +1,4 @@
-# Sent to Terrakube on every remote plan/apply: only the config and the Lambda zip.
+# Uploaded on every remote plan/apply: only the config and the Lambda zip.
 .terraform/
 .terraform-floci/
 *.tfstate

@@ -15,7 +15,9 @@ local.settings.json
 .DS_Store
 .atl/
 
-# Retired HCP Terraform bootstrap (kept locally: its state owns the Entra app reused by Terrakube)
+# Personal, local-only files: remote backend config and the retired HCP bootstrap
+infra/backend.tf
+**/infra/backend.tf
 azure/hcp-bootstrap/
 .terraform-floci/
 *_override.tf

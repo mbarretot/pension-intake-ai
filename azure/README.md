@@ -46,14 +46,13 @@ Open http://localhost:7071 for the analyst portal. If you have Azure Functions C
 
 ## ☁️ 2. Deploy to Azure (lab)
 
-State and runs live in a self-hosted [Terrakube](https://github.com/mbarretot/architecture-projects/tree/main/platform/terrakube) (OpenTofu 1.13, `infra/backend.tf`), so every plan and apply is tracked step by step in its UI.
+OpenTofu 1.13 with local state by default. To use a remote backend, add your own `infra/backend.tf` (gitignored).
 
 ```bash
 az login
 cp infra/terraform.tfvars.example infra/terraform.tfvars   # subscription_id, alert_email, cosmos_reader_principal_ids
-tofu login terrakube-api.localhost                          # once
 tofu -chdir=infra init
-tofu -chdir=infra apply                                     # runs remotely in Terrakube
+tofu -chdir=infra apply
 ./scripts/deploy.sh                                         # code + portal + function key into APIM
 STATE=$(tofu -chdir=infra state pull)
 API_BASE=$(jq -r .outputs.apim_api_base.value <<<"$STATE") \
@@ -63,7 +62,7 @@ TEST_EMAIL=<your inbox> API_BASE=... APIM_KEY=... .venv/bin/python scripts/seed_
 
 Then open `portal_url`, sign in with Entra ID, and paste the APIM base URL and subscription key.
 
-> Terrakube does not serve the state-version-outputs API, so read outputs with `tofu state pull | jq` instead of `tofu output`.
+> Outputs are read with `tofu state pull | jq`, which works with any backend.
 > On Apple Silicon without Rosetta, `deploy.sh` publishes the portal from an amd64 container.
 
 ### 🚪 How APIM fits

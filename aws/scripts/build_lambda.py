@@ -1,7 +1,7 @@
 """Package src/ into infra/.build/src.zip for the Lambda functions.
 
 The zip is reproducible (sorted entries, fixed timestamps), so source_code_hash only
-changes when the code does. Run it before any tofu plan/apply, local or in Terrakube.
+changes when the code does. Run it before any tofu plan/apply, local or remote.
 """
 import pathlib
 import zipfile

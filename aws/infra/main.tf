@@ -253,7 +253,7 @@ resource "aws_iam_role_policy" "lambda" {
 
 # ---------------- Lambda functions ----------------
 # Built by scripts/build_lambda.py before plan/apply. It lives inside infra/ so a
-# remote run in Terrakube (which only receives this directory) still finds it.
+# remote run (which only receives this directory) still finds it.
 locals {
   lambda_zip = "${path.module}/.build/src.zip"
 }

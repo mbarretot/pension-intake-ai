@@ -30,9 +30,16 @@ scripts/                   # setup_local, local_host, e2e, deploy
 tests/                     # pytest
 ```
 
-## 🧪 1. Run locally on Floci
+Two ways to run it, both from the terminal:
 
-The emulator provides Blob, Queue and Cosmos DB. AI services, Event Grid delivery and email are replaced by local stand-ins (`AI_MODE=mock`, `PUBLISH_INGESTA=true`, `NOTIFIER=log`).
+| Option | Where | Needs |
+|--------|-------|-------|
+| **A · Local** | Floci emulator on your machine | Docker (OrbStack or Docker Desktop), Python 3.12 |
+| **B · Real Azure** | Your own Azure subscription | Azure CLI, OpenTofu (or Terraform), Python 3.12 |
+
+## 🧪 Option A · Run locally on Floci
+
+No cloud account and no cost. The emulator provides Blob, Queue and Cosmos DB. AI services, Event Grid delivery and email are replaced by local stand-ins (`AI_MODE=mock`, `PUBLISH_INGESTA=true`, `NOTIFIER=log`).
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r src/requirements.txt pytest
@@ -44,25 +51,32 @@ API_BASE=http://localhost:7071/api .venv/bin/python scripts/e2e.py   # in anothe
 
 Open http://localhost:7071 for the analyst portal. If you have Azure Functions Core Tools, `cp src/local.settings.example.json src/local.settings.json && cd src && func start` works too.
 
-## ☁️ 2. Deploy to Azure (lab)
+## ☁️ Option B · Deploy to a real Azure subscription
 
-OpenTofu 1.13 with local state by default. To use a remote backend, add your own `infra/backend.tf` (gitignored).
+Everything runs from your terminal with OpenTofu; the state stays in `infra/terraform.tfstate` on your machine (gitignored). `TF=terraform` works too.
+
+**One command** (infrastructure, code, portal, APIM key and an end-to-end test):
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r src/requirements.txt pytest
+cp infra/terraform.tfvars.example infra/terraform.tfvars   # subscription_id, alert_email, cosmos_reader_principal_ids
+./scripts/up.sh
+```
+
+**Step by step**, if you prefer to see each stage:
 
 ```bash
 az login
-cp infra/terraform.tfvars.example infra/terraform.tfvars   # subscription_id, alert_email, cosmos_reader_principal_ids
 tofu -chdir=infra init
 tofu -chdir=infra apply
 ./scripts/deploy.sh                                         # code + portal + function key into APIM
-STATE=$(tofu -chdir=infra state pull)
-API_BASE=$(jq -r .outputs.apim_api_base.value <<<"$STATE") \
-APIM_KEY=$(jq -r .outputs.apim_subscription_key.value <<<"$STATE") .venv/bin/python scripts/e2e.py
+API_BASE=$(tofu -chdir=infra output -raw apim_api_base) \
+APIM_KEY=$(tofu -chdir=infra output -raw apim_subscription_key) .venv/bin/python scripts/e2e.py
 TEST_EMAIL=<your inbox> API_BASE=... APIM_KEY=... .venv/bin/python scripts/seed_demo.py [--safety]
 ```
 
 Then open `portal_url`, sign in with Entra ID, and paste the APIM base URL and subscription key.
 
-> Outputs are read with `tofu state pull | jq`, which works with any backend.
 > On Apple Silicon without Rosetta, `deploy.sh` publishes the portal from an amd64 container.
 
 ### 🚪 How APIM fits
@@ -97,12 +111,17 @@ Set `enable_openai = false` to run the whole flow with AI mocks (zero AI cost).
 
 Front Door + WAF, Application Gateway, Azure Firewall, ExpressRoute, Private Endpoints/DNS, Bastion, Entra External ID.
 
-## 🧹 3. Destroy everything
+## 🧹 Destroy everything
+
+```bash
+./scripts/down.sh            # tofu destroy + resource group fallback
+```
+
+Or by hand:
 
 ```bash
 tofu -chdir=infra destroy
-# fallback if anything is left behind:
-az group delete -n "$(tofu -chdir=infra state pull | jq -r .outputs.resource_group.value)" --yes
+az group delete -n "$(tofu -chdir=infra output -raw resource_group)" --yes   # only if anything is left behind
 ```
 
 Key Vault and Cognitive Services accounts are purged on destroy, so names can be reused right away.

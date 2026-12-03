@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs tofu against the local Floci emulator with a local backend, so the Floci
-# state (infra/local.tfstate) never mixes with the cloud state.
+# Runs tofu against the local Floci emulator, keeping its state in
+# infra/local.tfstate so it never mixes with a real AWS deployment.
 # Usage: scripts/floci.sh apply | destroy | output -raw api_id | ...
 set -euo pipefail
 cd "$(dirname "$0")/.."

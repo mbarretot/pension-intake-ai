@@ -17,7 +17,14 @@ Lab implementation of the reference architecture ([logical](../docs/P1_Arquitect
 
 The domain code (`src/tramites/domain.py`) is the same as in the Azure project; only the adapters change.
 
-## 🧪 1. Run locally on Floci (real Terraform + real Lambdas)
+Two ways to run it, both from the terminal:
+
+| Option | Where | Needs |
+|--------|-------|-------|
+| **A · Local** | Floci emulator on your machine | Docker (OrbStack or Docker Desktop), OpenTofu, Python 3.12 |
+| **B · Real AWS** | Your own AWS account | AWS CLI with credentials, OpenTofu (or Terraform), Python 3.12 |
+
+## 🧪 Option A · Run locally on Floci (real OpenTofu + real Lambdas)
 
 Floci runs the Lambdas in containers, so this is a true end-to-end test of the IaC and the code. AI, EventBridge delivery and email use local stand-ins (`enable_ai=false`).
 
@@ -29,9 +36,11 @@ ID=$(scripts/floci.sh output -raw api_id)
 API_BASE="http://localhost:4566/restapis/$ID/\$default/_user_request_" .venv/bin/python scripts/e2e.py
 ```
 
-Clean up with `scripts/floci.sh destroy`. The wrapper forces a local backend (`infra/local.tfstate`, separate `TF_DATA_DIR`), so Floci state never mixes with the cloud state.
+Clean up with `scripts/floci.sh destroy`. The wrapper points OpenTofu at Floci and keeps its state in `infra/local.tfstate` (separate `TF_DATA_DIR`), so it never mixes with a real AWS deployment.
 
-## ☁️ 2. Deploy to AWS (lab)
+## ☁️ Option B · Deploy to a real AWS account
+
+Everything runs from your terminal with OpenTofu, using the credentials of your AWS CLI (`aws configure` or `AWS_PROFILE`); the state stays in `infra/terraform.tfstate` on your machine (gitignored). `terraform` works too.
 
 Prerequisites: enable model access for Claude Haiku and Titan Embeddings v2 in Bedrock (us-east-1), and verify your sender email in SES (sandbox: recipients must be verified too).
 
@@ -39,14 +48,14 @@ Prerequisites: enable model access for Claude Haiku and Titan Embeddings v2 in B
 cp infra/terraform.tfvars.example infra/terraform.tfvars   # alert_email, ses_sender
 python3 scripts/build_lambda.py                            # infra/.build/src.zip (uploaded with infra/)
 tofu -chdir=infra init
-tofu -chdir=infra apply                                    # local state by default; add your own infra/backend.tf (gitignored) for a remote one
+tofu -chdir=infra apply
 # create an analyst user and get a token
-POOL=$(tofu -chdir=infra state pull | jq -r .outputs.user_pool_id.value); CLIENT=$(tofu -chdir=infra state pull | jq -r .outputs.user_pool_client_id.value)
+POOL=$(tofu -chdir=infra output -raw user_pool_id); CLIENT=$(tofu -chdir=infra output -raw user_pool_client_id)
 aws cognito-idp admin-create-user --user-pool-id $POOL --username you@example.com --message-action SUPPRESS
 aws cognito-idp admin-set-user-password --user-pool-id $POOL --username you@example.com --password '<strong password>' --permanent
 TOKEN=$(aws cognito-idp initiate-auth --client-id $CLIENT --auth-flow USER_PASSWORD_AUTH \
   --auth-parameters USERNAME=you@example.com,PASSWORD='<strong password>' --query AuthenticationResult.IdToken -o text)
-API_BASE=$(tofu -chdir=infra state pull | jq -r .outputs.api_base.value) API_TOKEN=$TOKEN .venv/bin/python scripts/e2e.py
+API_BASE=$(tofu -chdir=infra output -raw api_base) API_TOKEN=$TOKEN .venv/bin/python scripts/e2e.py
 ```
 
 Open `portal/index.html` locally and paste the API base and the token.
@@ -69,7 +78,7 @@ Set `enable_ai = false` to run the flow with AI mocks (zero AI cost), or `enable
 
 CloudFront + WAF + Shield, VPC + endpoints, Network Firewall, Transit Gateway, Direct Connect, internal ALB for the portal, OpenSearch Serverless, IAM Identity Center. A single Cognito user pool stands in for both identity providers.
 
-## 🧹 3. Destroy everything
+## 🧹 Destroy everything
 
 ```bash
 python3 scripts/build_lambda.py                            # the config needs the zip even to destroy

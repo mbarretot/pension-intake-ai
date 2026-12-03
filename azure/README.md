@@ -1,6 +1,6 @@
 # 🏦 Pension Intake AI — Azure implementation
 
-Lab implementation of the reference architecture ([logical](../docs/P1_Arquitectura_Logica_Azure.png) · [physical](../docs/P1_Arquitectura_Fisica_Azure.png) · editable [`.drawio`](../docs/)).
+Lab implementation of the reference architecture ([logical](../docs/P1_Arquitectura_Logica_Azure.gif) · [physical](../docs/P1_Arquitectura_Fisica_Azure.gif)).
 
 ![Logical architecture](../docs/P1_Arquitectura_Logica_Azure.gif)
 

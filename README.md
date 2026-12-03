@@ -30,7 +30,7 @@ The same solution is built **twice, end to end**: once on **Azure** and once on 
 
 **Status:** ✅ Deployed end to end on Azure.
 
-➡️ **[Start with Azure](azure/)** · diagrams: logical [PNG](docs/P1_Arquitectura_Logica_Azure.png) · [drawio](docs/P1_Arquitectura_Logica_Azure.drawio), physical [PNG](docs/P1_Arquitectura_Fisica_Azure.png) · [drawio](docs/P1_Arquitectura_Fisica_Azure.drawio)
+➡️ **[Start with Azure](azure/)**
 
 <details>
 <summary>🗺️ Azure physical architecture (network, subscriptions, private endpoints)</summary>
@@ -47,7 +47,7 @@ The same solution is built **twice, end to end**: once on **Azure** and once on 
 
 **Status:** ✅ Deployed end to end on AWS.
 
-➡️ **[Start with AWS](aws/)** · diagrams: logical [PNG](docs/P1_Arquitectura_Logica_AWS.png) · [drawio](docs/P1_Arquitectura_Logica_AWS.drawio), physical [PNG](docs/P1_Arquitectura_Fisica_AWS.png) · [drawio](docs/P1_Arquitectura_Fisica_AWS.drawio)
+➡️ **[Start with AWS](aws/)**
 
 <details>
 <summary>🗺️ AWS physical architecture (network, accounts, VPC endpoints)</summary>
@@ -128,7 +128,7 @@ Then follow [`azure/README.md`](azure/README.md) or [`aws/README.md`](aws/README
 ```
 azure/     Azure implementation: src, infra, portal, scripts, tests
 aws/       AWS implementation: same layout
-docs/      Architecture diagrams (.gif, .png, .drawio)
+docs/      Animated architecture diagrams (logical and physical)
 scripts/   Shared-core parity check
 ```
 

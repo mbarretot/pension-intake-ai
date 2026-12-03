@@ -1,6 +1,6 @@
 # 🏦 Pension Intake AI — AWS implementation
 
-Lab implementation of the reference architecture ([logical](../docs/P1_Arquitectura_Logica_AWS.png) · [physical](../docs/P1_Arquitectura_Fisica_AWS.png) · editable [`.drawio`](../docs/)).
+Lab implementation of the reference architecture ([logical](../docs/P1_Arquitectura_Logica_AWS.gif) · [physical](../docs/P1_Arquitectura_Fisica_AWS.gif)).
 
 ![Logical architecture](../docs/P1_Arquitectura_Logica_AWS.gif)
 

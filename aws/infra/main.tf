@@ -59,8 +59,11 @@ resource "aws_dynamodb_table" "solicitudes" {
   }
   global_secondary_index {
     name            = "estado-index"
-    hash_key        = "estado"
     projection_type = "ALL"
+    key_schema {
+      attribute_name = "estado"
+      key_type       = "HASH"
+    }
   }
 }
 
@@ -249,11 +252,10 @@ resource "aws_iam_role_policy" "lambda" {
 }
 
 # ---------------- Lambda functions ----------------
-data "archive_file" "src" {
-  type        = "zip"
-  source_dir  = "${path.module}/../src"
-  output_path = "${path.module}/.build/src.zip"
-  excludes    = ["**/__pycache__/**"]
+# Built by scripts/build_lambda.py before plan/apply. It lives inside infra/ so a
+# remote run in Terrakube (which only receives this directory) still finds it.
+locals {
+  lambda_zip = "${path.module}/.build/src.zip"
 }
 
 resource "aws_cloudwatch_log_group" "fn" {
@@ -271,8 +273,8 @@ resource "aws_lambda_function" "fn" {
   handler          = each.value.handler
   timeout          = each.value.timeout
   memory_size      = 256
-  filename         = data.archive_file.src.output_path
-  source_code_hash = data.archive_file.src.output_base64sha256
+  filename         = local.lambda_zip
+  source_code_hash = filebase64sha256(local.lambda_zip)
 
   environment {
     variables = merge({
@@ -408,10 +410,8 @@ resource "aws_budgets_budget" "lab" {
   limit_amount = tostring(var.budget_amount)
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
-  cost_filter {
-    name   = "TagKeyValue"
-    values = ["user:project$01-tramites-ia"]
-  }
+  # Whole account on purpose: a tag filter needs the cost allocation tag activated
+  # in Billing first (up to 24 h), and a lab account should not spend anywhere else.
   dynamic "notification" {
     for_each = [50, 80, 100]
     content {

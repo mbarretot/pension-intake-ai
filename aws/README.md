@@ -1,8 +1,8 @@
 # 🤖 01 · AI-assisted request processing — AWS
 
-Lab implementation of the logical architecture in [`docs/proyecto1/P1_Arquitectura_Logica_AWS.drawio`](../docs/proyecto1/P1_Arquitectura_Logica_AWS.drawio).
+Lab implementation of the reference architecture ([logical](../docs/P1_Arquitectura_Logica_AWS.png) · [physical](../docs/P1_Arquitectura_Fisica_AWS.png) · editable [`.drawio`](../docs/)).
 
-![Logical architecture](../docs/proyecto1/P1_Arquitectura_Logica_AWS.png)
+![Logical architecture](../docs/P1_Arquitectura_Logica_AWS.gif)
 
 ## 🔄 Flow implemented
 

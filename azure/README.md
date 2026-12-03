@@ -1,8 +1,8 @@
 # 🤖 01 · AI-assisted request processing — Azure
 
-Lab implementation of the logical architecture in [`docs/proyecto1/P1_Arquitectura_Logica_Azure.drawio`](../docs/proyecto1/P1_Arquitectura_Logica_Azure.drawio).
+Lab implementation of the reference architecture ([logical](../docs/P1_Arquitectura_Logica_Azure.png) · [physical](../docs/P1_Arquitectura_Fisica_Azure.png) · editable [`.drawio`](../docs/)).
 
-![Logical architecture](../docs/proyecto1/P1_Arquitectura_Logica_Azure.png)
+![Logical architecture](../docs/P1_Arquitectura_Logica_Azure.gif)
 
 ## 🔄 Flow implemented
 
@@ -46,7 +46,7 @@ Open http://localhost:7071 for the analyst portal. If you have Azure Functions C
 
 ## ☁️ 2. Deploy to Azure (lab)
 
-State and runs live in a self-hosted [Terrakube](../platform/terrakube/) (OpenTofu 1.13, `infra/backend.tf`), so every plan and apply is tracked step by step in its UI.
+State and runs live in a self-hosted [Terrakube](https://github.com/mbarretot/architecture-projects/tree/main/platform/terrakube) (OpenTofu 1.13, `infra/backend.tf`), so every plan and apply is tracked step by step in its UI.
 
 ```bash
 az login

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys code to the infrastructure created by OpenTofu/Terraform (run from 01-tramites-ia-azure/).
+# Deploys code to the infrastructure created by OpenTofu/Terraform (run from azure/).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 TF=${TF:-tofu}   # OpenTofu by default; TF=terraform also works
